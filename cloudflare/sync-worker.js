@@ -42,6 +42,11 @@ export default {
     if (!env.SYNC_BUCKET) {
       return this._cors(this._json({ error: 'sync_unconfigured', message: 'R2 bucket binding SYNC_BUCKET missing' }, 500));
     }
+    // Per-IP throttle against bucket-filling abuse (binding is optional, see wrangler-sync.toml).
+    if (env.LIMITER) {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+      if (!success) return this._cors(this._json({ error: 'rate_limited' }, 429));
+    }
     const accountId = this._accountId(request);
     if (!accountId) {
       return this._cors(this._json({ error: 'unauthorized', message: 'Missing or malformed Bearer account id' }, 401));
@@ -91,6 +96,10 @@ export default {
       if (typeof body[k] !== 'string' || !body[k]) {
         return this._cors(this._json({ error: 'missing_field', field: k }, 400));
       }
+    }
+    // Key material is a few hundred bytes; refuse anything bigger.
+    if (required.some(k => body[k].length > 1024)) {
+      return this._cors(this._json({ error: 'too_large' }, 413));
     }
     const meta = {
       saltPass: body.saltPass,
@@ -153,13 +162,15 @@ export default {
     // (etag of the exact object we read) lets only the first one win —
     // the loser gets a 409 and re-merges client-side.
     const putOptions = { httpMetadata: { contentType: 'application/json' } };
+    // First write: only succeed if nobody created the object meanwhile.
+    if (!current) putOptions.onlyIf = { etagDoesNotMatch: '*' };
     if (current) {
       // R2Conditional wants the UNQUOTED etag (R2Object.etag) — passing
       // httpEtag (quoted form) makes the put throw, not just mismatch.
       putOptions.onlyIf = { etagMatches: current.etag };
     }
     const putRes = await bucket.put(`${accountId}/state`, serialized, putOptions);
-    if (current && putRes === null) {
+    if (putRes === null) {
       return this._cors(this._json({ error: 'conflict', currentVersion }, 409));
     }
     await bucket.put(`${accountId}/history/${nextVersion}`, serialized, { httpMetadata: { contentType: 'application/json' } });

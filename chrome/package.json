@@ -1,0 +1,39 @@
+{
+  "name": "folio-chrome",
+  "version": "2.0.4",
+  "description": "Universal bookmark manager. Syncs Raindrop.io with your browser today; cross-browser bridge tomorrow.",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.js",
+    "build:ui": "vite build",
+    "test": "node scripts/test-license.js && node test/test-sync-engine.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dagkan/folio-bookmark-manager.git",
+    "directory": "chrome"
+  },
+  "homepage": "https://github.com/dagkan/folio-bookmark-manager",
+  "bugs": {
+    "url": "https://github.com/dagkan/folio-bookmark-manager/issues"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10"
+  },
+  "devDependencies": {
+    "@cloudflare/kumo": "^2.3.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "adm-zip": "^0.6.1",
+    "autoprefixer": "^10.5.0",
+    "postcss": "^8.5.15",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "tailwindcss": "^4.3.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.14"
+  }
+}

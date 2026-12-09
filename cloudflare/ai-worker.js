@@ -47,16 +47,39 @@ export default {
     return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
   },
 
-  async _licenseOk(key, env) {
+  // Cheap shape check before any KV/Polar work. Polar keys look like
+  // PREFIX-XXXXXXXX-XXXX-…; anything else is junk traffic.
+  _keyShapeOk(key) {
+    return /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(key);
+  },
+
+  // Isolate-local negative cache: repeated bad keys skip KV and Polar.
+  _negCache: new Map(),
+  _NEG_TTL_MS: 5 * 60 * 1000,
+  _negHit(hash) {
+    const exp = this._negCache.get(hash);
+    if (!exp) return false;
+    if (exp > Date.now()) return true;
+    this._negCache.delete(hash);
+    return false;
+  },
+  _negPut(hash) {
+    if (this._negCache.size >= 5000) this._negCache.clear();
+    this._negCache.set(hash, Date.now() + this._NEG_TTL_MS);
+  },
+
+  /** → 'ok' | 'no' | 'unavailable' (Polar temporarily unreachable). */
+  async _licenseState(key, env) {
     // Dev bypass: only when the DEV_ALLOW_KEY var is explicitly set
     // (wrangler dev --var). Never configured on the production deploy.
-    if (env.DEV_ALLOW_KEY && key === env.DEV_ALLOW_KEY) return true;
+    if (env.DEV_ALLOW_KEY && key === env.DEV_ALLOW_KEY) return 'ok';
 
     const keyHash = await this._sha256(key);
+    if (this._negHit(keyHash)) return 'no';
     const cacheKey = `lic:${keyHash}`;
     const cached = await env.AI_KV.get(cacheKey);
-    if (cached === 'ok') return true;
-    if (cached === 'no') return false;
+    if (cached === 'ok') return 'ok';
+    if (cached === 'no') { this._negPut(keyHash); return 'no'; }
 
     const res = await fetch('https://api.polar.sh/v1/customer-portal/license-keys/validate', {
       method: 'POST',
@@ -65,15 +88,17 @@ export default {
     });
     let ok = false;
     if (res.ok) {
-      const data = await res.json();
-      ok = data?.status === 'granted' && data?.benefit_id === this._CFG.AI_BENEFIT;
-    } else if (res.status >= 500) {
-      // Polar hiccup: don't cache a negative, fail open for this request?
-      // No — fail closed but uncached so the next request retries.
-      return false;
+      const data = await res.json().catch(() => null);
+      if (!data) return 'unavailable';
+      ok = data.status === 'granted' && data.benefit_id === this._CFG.AI_BENEFIT;
+    } else if (res.status >= 500 || res.status === 429 || res.status === 408) {
+      // Polar hiccup or Polar rate-limiting us: fail closed for this request
+      // but never cache it, so paying customers aren't locked out.
+      return 'unavailable';
     }
     await env.AI_KV.put(cacheKey, ok ? 'ok' : 'no', { expirationTtl: this._CFG.LICENSE_CACHE_SEC });
-    return ok;
+    if (!ok) this._negPut(keyHash);
+    return ok ? 'ok' : 'no';
   },
 
   async _bumpCounter(kvKey, limit, ttlSec, env) {
@@ -89,16 +114,19 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return this._json({ error: 'invalid_json' }, 400); }
-    const key = String(body.licenseKey || '').trim();
-    const prompt = String(body.prompt || '');
+    // Key from the JSON body (current extension) or an Authorization header.
+    const auth = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i);
+    const key = String((body && body.licenseKey) || (auth && auth[1]) || '').trim();
+    const prompt = String((body && body.prompt) || '');
     if (!key) return this._json({ error: 'missing_license' }, 401);
+    if (!this._keyShapeOk(key)) return this._json({ error: 'license_invalid' }, 403);
     if (!prompt || prompt.length > this._CFG.MAX_PROMPT_CHARS) {
       return this._json({ error: 'invalid_prompt' }, 400);
     }
 
-    if (!(await this._licenseOk(key, env))) {
-      return this._json({ error: 'license_invalid' }, 403);
-    }
+    const lic = await this._licenseState(key, env);
+    if (lic === 'unavailable') return this._json({ error: 'license_check_unavailable' }, 503);
+    if (lic !== 'ok') return this._json({ error: 'license_invalid' }, 403);
 
     const keyHash = await this._sha256(key);
 
@@ -119,13 +147,20 @@ export default {
     }
 
     const model = env.MODEL || this._CFG.MODEL_DEFAULT;
-    const result = await env.AI.run(model, {
+    let result;
+    try {
+      result = await env.AI.run(model, {
       messages: [
         { role: 'system', content: 'You are a precise assistant embedded in a bookmark manager. Always answer with ONLY the requested JSON — no prose, no markdown fences.' },
         { role: 'user', content: prompt },
       ],
       max_tokens: 2048,
-    });
+      });
+    } catch (e) {
+      // Model failed: give the operation back so the customer is not charged for nothing.
+      await env.AI_KV.put(quotaKey, String(Math.max(0, quota.used - 1)), { expirationTtl: 40 * 24 * 3600 });
+      throw e;
+    }
 
     return this._json({
       text: result?.response ?? '',

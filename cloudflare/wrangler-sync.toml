@@ -4,9 +4,19 @@ compatibility_date = "2025-01-01"
 workers_dev = true
 
 routes = [
+  { pattern = "sync.folio.lobtailstudio.com", custom_domain = true },
+  # legacy address, kept so existing installs keep working
   { pattern = "sync.folio.daiquiri.dev", custom_domain = true }
 ]
 
 [[r2_buckets]]
 binding = "SYNC_BUCKET"
 bucket_name = "folio-bookmark-sync"
+
+# Per-IP rate limit (requests per 60s) — abuse guard for the open sync endpoint.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 120
+  period = 60

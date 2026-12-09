@@ -4,18 +4,13 @@
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Compliant-brightgreen.svg)
 
-> Universal bookmark manager. Today: syncs your Raindrop.io collections with Chrome / Brave bookmarks. Tomorrow: cross-browser bridge, AI-organized library, retrieval-first — see the [Roadmap](ROADMAP.md).
+> Universal bookmark manager. Today: syncs your Raindrop.io collections with Chrome / Brave bookmarks. Tomorrow: cross-browser bridge, AI-organized library, retrieval-first — see the [Roadmap](docs/ROADMAP.md).
 
-**Links**: [Privacy Policy](PRIVACY.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/daiquiridev/folio_public/releases) · [Issues](https://github.com/daiquiridev/folio_public/issues) · [Support](https://buymeacoffee.com/daiquiri)
+**Links**: [Privacy Policy](https://lobtailstudio.com/folio/privacy) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/dagkan/folio-bookmark-manager/releases) · [Support](https://lobtailstudio.com/folio/support) · [support@lobtailstudio.com](mailto:support@lobtailstudio.com)
 
-## What's New in v1.4.0
+## What's new
 
-- **Rebranded to Folio** with a new universal-bookmark-manager direction
-- Roadmap pivoted to a research-driven 4-phase plan (Foundation → AI Organization → Retrieval & Reminders → Platform Expansion)
-- Repository cleanup: clipboard scratch removed, `.gitignore` tightened, release notes consolidated into `CHANGELOG.md` + GitHub Releases
-- Reduced-motion accessibility support (`prefers-reduced-motion`) added to the UI
-
-[View full changelog →](CHANGELOG.md)
+See the [changelog](CHANGELOG.md) for what changed in each version.
 
 ## Current Capabilities (v1.4.0)
 
@@ -25,13 +20,11 @@
 - **Secure OAuth2**: Chrome identity API with automatic token refresh
 - **Backup & restore**: automatic backups; JSON + HTML export (Netscape Bookmark Format)
 - **Cleanup tools**: URL parameter cleaning, duplicate detection, empty folder removal
-- **Quiet hours + conditional sync**: pauses on low battery, metered network, or during quiet hours
-- **Activity log + sync history**: searchable; exportable
 - **Accessibility**: respects `prefers-reduced-motion`
 
 ## Where Folio is Heading
 
-See [ROADMAP.md](ROADMAP.md) for the full 24-week plan. Headline directions:
+See [ROADMAP.md](docs/ROADMAP.md) for the full 24-week plan. Headline directions:
 
 - **Phase 1 — Foundation**: frictionless 1-click capture, universal importer (Chrome/Firefox/Safari/Edge/Pocket), local SQLite mirror, full-text search, bidirectional sync with conflict-resolution diff UI
 - **Phase 2 — AI Organization**: full-page-content auto-tagging, optional local AI via Ollama/WebLLM, smart foldering, natural-language search
@@ -44,12 +37,12 @@ See [ROADMAP.md](ROADMAP.md) for the full 24-week plan. Headline directions:
 
 1. Clone or download this repository
 2. Open `chrome://extensions` (or Brave equivalent) and enable **Developer mode**
-3. Click **Load unpacked** and select the `extension/` folder
+3. Click **Load unpacked** and select the `chrome/build/` folder (run `npm --prefix chrome ci && npm --prefix chrome run build` first)
 4. Pin the extension to your toolbar for quick access
 
 ### Chrome Web Store
 
-Currently under review. Releases are published to [GitHub Releases](https://github.com/daiquiridev/folio_public/releases) in the meantime.
+Install Folio from the Chrome Web Store (search "Folio - Bookmark Manager & Sync").
 
 ## Setup
 
@@ -108,26 +101,35 @@ See [PRIVACY.md](PRIVACY.md) for the complete privacy policy.
 
 ## Development
 
-Key files:
+Folder layout:
 
-- `extension/manifest.json` — extension metadata + permissions
-- `extension/background.js` — service worker, sync scheduler
-- `extension/oauth.js` — Raindrop.io OAuth flow
-- `extension/options.html` / `options.js` — settings UI
-- `extension/popup.html` / `popup.js` — toolbar popup
-- `extension/modern-ui.css` — shared styling
-- `cloudflare/worker.js` — optional OAuth proxy (managed mode)
-- `scripts/build.js` — packages `extension/` into `dist/folio-vX.Y.Z.zip`
+```
+chrome/       Chrome extension
+  src/ui/         React UI (popup, options, new tab)
+  src/extension/  hand-written extension files (manifest, background, icons)
+  build/          generated — load this in Chrome (not in git)
+  store/          Chrome Web Store listing text and images
+macos/bridge/ Safari bridge (Mac background helper, work in progress)
+cloudflare/   Workers (OAuth proxy, sync, AI, backup)
+shared/       sync code used by both Chrome and the macOS bridge
+release/      generated upload packages (not in git)
+docs/         roadmap, plans, build notes
+branding/     logo and palette
+```
+
+Source files live only in `src/`, `shared/`, `macos/`, `cloudflare/`. `chrome/build/` and `release/` are generated — never edit them by hand.
+
+Commands: `npm --prefix chrome run build` (build + zip), `npm test` (all tests).
 
 ### Releasing
 
-See [BUILD.md](BUILD.md). Single source of truth for release notes is [CHANGELOG.md](CHANGELOG.md); pushing a `v*` tag triggers the GitHub Release workflow.
+See [docs/BUILD.md](docs/BUILD.md). Single source of truth for release notes is [CHANGELOG.md](CHANGELOG.md); pushing a `v*` tag triggers the GitHub Release workflow.
 
 ## Troubleshooting
 
 - Ensure Redirect URI matches `https://<EXTENSION_ID>.chromiumapp.org/`
 - Check service-worker logs in `chrome://extensions`
-- Use **Copy Diagnostics** in the options page when filing an issue
+- When contacting support, include your Folio version (Options → About) and browser
 
 ## License
 

@@ -10,19 +10,6 @@ export default {
       if (url.pathname === '/health' && request.method === 'GET') {
         return this._cors(this._json({ ok: true }, 200));
       }
-      if (url.pathname === '/env-ok' && request.method === 'GET') {
-        return this._cors(this._json({
-          hasClientId: !!env.RAINDROP_CLIENT_ID,
-          hasClientSecret: !!env.RAINDROP_CLIENT_SECRET,
-          hasSessionSecret: !!env.SESSION_SECRET,
-          callback: `${url.protocol}//${url.host}/auth/callback`
-        }, 200));
-      }
-      if (url.pathname === '/env-keys' && request.method === 'GET') {
-        const keys = Object.keys(env || {}).filter(k => !k.toLowerCase().includes('secret'));
-        return this._cors(this._json({ keys }, 200));
-      }
-
       if (url.pathname === '/auth/start' && request.method === 'GET') {
         return await this._authStart(url, env);
       }
@@ -42,6 +29,8 @@ export default {
     }
   },
 
+  _CALLBACK_BASE: 'https://oauth.folio.lobtailstudio.com',
+
   async _authStart(url, env) {
     env = this._coerceEnv(env);
     const extRedirect = url.searchParams.get('ext_redirect');
@@ -49,8 +38,8 @@ export default {
       return this._cors(this._json({ error: 'missing_param', param: 'ext_redirect' }, 400));
     }
     // Only allow redirects back to the Chrome extension identity endpoint.
-    if (!this._isValidExtRedirect(extRedirect)) {
-      return this._cors(this._json({ error: 'invalid_redirect', detail: 'ext_redirect must be a chromiumapp.org URL' }, 400));
+    if (!this._isValidExtRedirect(extRedirect, env)) {
+      return this._cors(this._json({ error: 'invalid_redirect', detail: 'ext_redirect must be the Folio extension' }, 400));
     }
     if (!env.RAINDROP_CLIENT_ID || !env.RAINDROP_CLIENT_SECRET) {
       return this._cors(this._json({ error: 'missing_env', details: {
@@ -60,7 +49,7 @@ export default {
       }}, 500));
     }
 
-    const base = `${url.protocol}//${url.host}`;
+    const base = this._CALLBACK_BASE; // one fixed callback: Raindrop allows a single redirect URI
     const statePayload = { ext_redirect: extRedirect, nonce: crypto.getRandomValues(new Uint32Array(1))[0].toString(16), t: Date.now() };
     // HMAC-sign the state so a tampered ext_redirect is rejected on callback.
     const state = await this._signPayload(statePayload, env.SESSION_SECRET);
@@ -90,11 +79,11 @@ export default {
       return new Response('Invalid state', { status: 400 });
     }
     const extRedirect = statePayload.ext_redirect;
-    if (!extRedirect || !this._isValidExtRedirect(extRedirect)) {
+    if (!extRedirect || !this._isValidExtRedirect(extRedirect, env)) {
       return new Response('Invalid state: bad ext_redirect', { status: 400 });
     }
 
-    const base = `${url.protocol}//${url.host}`;
+    const base = this._CALLBACK_BASE; // one fixed callback: Raindrop allows a single redirect URI
     const tokenRes = await fetch('https://raindrop.io/oauth/access_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -185,12 +174,13 @@ export default {
     return this._cors(new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } }));
   },
 
-  // Only chrome.identity.getRedirectURL() origins are valid ext_redirect targets.
-  // These are always https://<extension-id>.chromiumapp.org/...
-  _isValidExtRedirect(extRedirect) {
+  // Only Folio's own extension may receive tokens: https://<extension-id>.chromiumapp.org/...
+  // Chrome Web Store id is built in; add unpacked/dev ids via the EXT_IDS var (comma separated).
+  _isValidExtRedirect(extRedirect, env = {}) {
+    const ids = ['lfcbdmplkbcogccieeigkokflgpgobei', ...String(env.EXT_IDS || '').split(',').map(s => s.trim()).filter(Boolean)];
     try {
       const u = new URL(extRedirect);
-      return u.protocol === 'https:' && u.hostname.endsWith('.chromiumapp.org');
+      return u.protocol === 'https:' && ids.some(id => u.hostname === `${id}.chromiumapp.org`);
     } catch {
       return false;
     }

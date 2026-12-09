@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.4 — 2026-12-10
+
+### Changed
+- Folio's services moved to lobtailstudio.com (old addresses keep working for older installs).
+- Popup status card redesigned and readable in light and dark themes.
+- Plan & License: the key box is hidden while a license is active.
+- Extension list backup is now listed as a free feature (it was never locked).
+
+### Fixed
+- Raindrop sign-in: only Folio's own extension can receive login tokens; a clearer message when 2FA interrupts sign-in.
+- Included AI: a failed model call no longer uses up one of your monthly operations.
+- Keyboard and screen-reader fixes in the bookmark list; reduced-motion respected.
+
+## 2.0.3 — 2026-11-10
+
+### Fixed
+- License: temporary problems reaching Polar (offline, timeout, rate limit, server errors) no longer drop Pro / AI Pro to Free; the plan is kept for the 72h grace window. A cancelled or refunded key now downgrades right away.
+- License: valid Folio keys with a new benefit (e.g. Lifetime) activate as Pro instead of being rejected; activation errors are readable.
+- AI Pro + your own API key: included AI is used first, and Folio switches to your key automatically when the monthly quota runs out.
+- Included-AI service: invalid keys are rejected early, and a Polar rate limit no longer locks AI Pro customers out for 15 minutes.
+- Legacy Raindrop login service: redirects only back to Folio, signed login state, signed (not encrypted) short-lived session codes, only Folio's own extension can receive tokens, no token logging.
+- Store/README/app copy no longer advertises features that are not in v2 (full-text search, Firefox sync as available, quiet hours, etc.).
+
+### Changed
+- Support email and links moved to lobtailstudio.com (support@lobtailstudio.com); Buy Me a Coffee removed; old GitHub links updated.
+
 ## 2.0.0 — 2026-08-18
 
 The "everything" release: new brand, new business, new safety nets.
@@ -36,7 +62,7 @@ The product has been renamed from "Open Bookmark Sync" to **Folio**, reflecting 
 
 **Brand & metadata**:
 - Renamed across `manifest.json`, `package.json`, popup, options page, options.js diagnostics header, README, ROADMAP, PRIVACY policy, BUILD docs, Cloudflare worker README, and the build script's output filename
-- Repository / homepage / privacy policy URLs updated to `daiquiridev/folio_public`
+- Repository / homepage / privacy policy URLs updated to `daiquiridev/folio-bookmark-manager`
 - Build artifact: `folio-v1.4.0.zip` (previously `open-bookmark-sync-v*.zip`)
 
 **Roadmap pivot**:

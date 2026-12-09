@@ -23,15 +23,15 @@ storage on your device only.
 When you enable cloud sync, your bookmarks are encrypted **on your device**
 with a key derived from your sync key (AES-256-GCM; the key never leaves your
 device) and the resulting ciphertext is stored on our server
-(`sync.folio.daiquiri.dev`, Cloudflare R2). We cannot decrypt your data. The
+(`sync.folio.lobtailstudio.com`, Cloudflare R2). We cannot decrypt your data. The
 server keeps up to 20 encrypted versions for history/restore. Deleting your
 account data ("Discard backup & start over") permanently removes all of it.
 
 ### Raindrop.io integration (optional)
 If you connect Raindrop.io, Folio talks to the Raindrop API
 (`api.raindrop.io`) with an OAuth token to read/write your Raindrop
-collections. The managed sign-in flow exchanges OAuth codes through our helper
-service (`oauth.folio.daiquiri.dev`); your Raindrop password is never seen by
+collections. The Raindrop login token is stored only on this device (never in Chrome sync). The managed sign-in flow exchanges OAuth codes through our helper
+service (`oauth.folio.lobtailstudio.com`); your Raindrop password is never seen by
 Folio. Raindrop's own privacy policy applies to data stored there.
 
 ### AI Organizer (optional)
@@ -40,7 +40,7 @@ bookmarks (nothing else — no page contents, no browsing history) are sent to
 one AI provider to produce grouping suggestions:
 
 - **Included AI (AI Pro plan):** sent to our metered service
-  (`ai.folio.daiquiri.dev`), which runs the model on Cloudflare Workers AI.
+  (`ai.folio.lobtailstudio.com`), which runs the model on Cloudflare Workers AI.
   Your license key authenticates the request. We do not store the bookmark
   data; usage counters store only a hash of your license key.
 - **Your own API key:** sent directly from your browser to the provider you
@@ -58,7 +58,7 @@ on Polar's checkout under Polar's privacy policy.
 Session saver reads the open tabs of the current window (title + URL) only at
 the moment you click "Save current session", and writes them as bookmarks
 locally. The dead-link checker makes connection checks to your bookmarks'
-hosts from your device. The extension-list backup (Pro) reads your installed
+hosts from your device. The extension-list backup reads your installed
 extension names/ids via the management API and includes them ONLY inside your
 end-to-end encrypted sync blob.
 
@@ -71,4 +71,6 @@ end-to-end encrypted sync blob.
 
 ## Contact
 
-Questions: https://github.com/daiquiridev/folio_public/issues
+Questions or requests: support@lobtailstudio.com
+Support page: https://lobtailstudio.com/folio/support
+Public issue tracker: https://github.com/dagkan/folio_public/issues

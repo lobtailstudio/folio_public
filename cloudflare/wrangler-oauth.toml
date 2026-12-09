@@ -4,6 +4,8 @@ compatibility_date = "2025-01-01"
 workers_dev = true
 
 routes = [
+  { pattern = "oauth.folio.lobtailstudio.com", custom_domain = true },
+  # legacy address, kept so existing installs keep working
   { pattern = "oauth.folio.daiquiri.dev", custom_domain = true }
 ]
 
