@@ -38,7 +38,7 @@ export default {
       RPM_LIMIT: 10,
       LICENSE_CACHE_SEC: 15 * 60,
       MAX_PROMPT_CHARS: 60000,
-      MODEL_DEFAULT: '@cf/meta/llama-3.1-8b-instruct-fp8',
+      MODEL_DEFAULT: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     };
   },
 
@@ -81,17 +81,26 @@ export default {
     if (cached === 'ok') return 'ok';
     if (cached === 'no') { this._negPut(keyHash); return 'no'; }
 
-    const res = await fetch('https://api.polar.sh/v1/customer-portal/license-keys/validate', {
+    // Server-side check: Polar's public endpoint allows only 3 requests/second per address, and
+    // Cloudflare Workers share addresses, so it answers 429. With POLAR_TOKEN (an organization
+    // access token with license_keys:write) we use the server endpoint, which has no such limit.
+    const authed = !!env.POLAR_TOKEN;
+    const res = await fetch(`https://api.polar.sh/v1/${authed ? '' : 'customer-portal/'}license-keys/validate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json', 'Accept': 'application/json',
+        'User-Agent': 'folio-ai/1.0 (+https://lobtailstudio.com/folio)',
+        ...(authed ? { Authorization: `Bearer ${String(env.POLAR_TOKEN).trim()}` } : {}),
+      },
       body: JSON.stringify({ key, organization_id: this._CFG.ORG_ID }),
     });
+    if (!res.ok && res.status !== 404) console.error('polar validate status', res.status, authed ? '(token)' : '(public)');
     let ok = false;
     if (res.ok) {
       const data = await res.json().catch(() => null);
       if (!data) return 'unavailable';
       ok = data.status === 'granted' && data.benefit_id === this._CFG.AI_BENEFIT;
-    } else if (res.status >= 500 || res.status === 429 || res.status === 408) {
+    } else if (res.status >= 500 || res.status === 429 || res.status === 408 || res.status === 401 || res.status === 403) {
       // Polar hiccup or Polar rate-limiting us: fail closed for this request
       // but never cache it, so paying customers aren't locked out.
       return 'unavailable';
@@ -169,11 +178,17 @@ export default {
     }
 
     return this._json({
-      text: result?.response ?? '',
+      text: this._text(result),
       used: quota.used,
       limit: this._CFG.MONTHLY_LIMIT,
       month,
     }, 200);
+  },
+
+  // Workers AI may answer with a string, an already-parsed JSON value, or an OpenAI-style object.
+  _text(result) {
+    const out = result?.response ?? result?.choices?.[0]?.message?.content ?? '';
+    return typeof out === 'string' ? out : JSON.stringify(out);
   },
 
   _json(obj, status) {

@@ -573,7 +573,7 @@ export function CloudBackupTab({ showToast }: CloudBackupTabProps) {
               </label>
             ))}
             {profiles.length === 0 && (
-              <Text size="sm" className="text-kumo-subtle">No profiles in this account yet — create the first one below.</Text>
+              <Text className="text-sm text-kumo-subtle">No profiles in this account yet — create the first one below.</Text>
             )}
           </div>
           {pickProfileId && (
@@ -954,7 +954,7 @@ export function CloudBackupTab({ showToast }: CloudBackupTabProps) {
           >
             <div className="rounded-md border border-kumo-line bg-app-bg p-3 flex gap-2 items-start">
               <WarningCircleIcon size={14} className="text-kumo-warning flex-shrink-0 mt-0.5" weight="fill" />
-              <Text size="xs" className="text-kumo-subtle leading-relaxed">
+              <Text className="text-xs text-kumo-subtle leading-relaxed">
                 Folio backs up the <em>list</em> of your extensions, not their files. Chrome blocks
                 extensions from reading other extensions' files or installing them silently — even
                 with a self-hosted backend. To restore, open the Chrome Web Store link next to each
@@ -975,7 +975,7 @@ export function CloudBackupTab({ showToast }: CloudBackupTabProps) {
                         <Badge variant={devId === extDeviceId ? 'primary' : 'secondary'}>
                           {devId === extDeviceId ? 'This device' : block.sourceBrowser || 'device'}
                         </Badge>
-                        <Text size="sm" className="text-kumo-subtle">{block.extensions.length} extensions · captured {getTimeAgo(block.capturedAt)}</Text>
+                        <Text className="text-sm text-kumo-subtle">{block.extensions.length} extensions · captured {getTimeAgo(block.capturedAt)}</Text>
                       </div>
                     </div>
                     <RowList>

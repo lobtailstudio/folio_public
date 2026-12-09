@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Folio - Bookmark Manager & Sync",
-  "version": "2.0.6",
+  "version": "2.0.8",
   "description": "Bookmark manager with E2E-encrypted cross-browser sync, Raindrop.io integration, AI organization, and cleanup tools.",
   "permissions": [
     "bookmarks",

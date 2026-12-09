@@ -1,6 +1,6 @@
 {
   "name": "folio-chrome",
-  "version": "2.0.6",
+  "version": "2.0.8",
   "description": "Universal bookmark manager. Syncs Raindrop.io with your browser today; cross-browser bridge tomorrow.",
   "scripts": {
     "dev": "vite",
@@ -11,12 +11,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/dagkan/folio-bookmark-manager.git",
+    "url": "https://github.com/lobtailstudio/folio_public.git",
     "directory": "chrome"
   },
-  "homepage": "https://github.com/dagkan/folio-bookmark-manager",
+  "homepage": "https://github.com/lobtailstudio/folio_public",
   "bugs": {
-    "url": "https://github.com/dagkan/folio-bookmark-manager/issues"
+    "url": "https://github.com/lobtailstudio/folio_public/issues"
   },
   "license": "MIT",
   "dependencies": {

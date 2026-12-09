@@ -1,7 +1,7 @@
 {
   "name": "folio-bookmark-manager",
   "private": true,
-  "version": "2.0.6",
+  "version": "2.0.8",
   "description": "Folio monorepo: chrome/ extension, macos/ Safari bridge, cloudflare/ workers, shared/ sync code.",
   "scripts": {
     "build": "npm --prefix chrome run build",

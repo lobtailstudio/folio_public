@@ -140,8 +140,8 @@ export function PlanTab({ showToast }: PlanTabProps) {
             {plan === 'free' && (
               <div className="riso-card p-5 flex flex-col gap-2">
                 <Text bold>Pro</Text>
-                <Text size="sm" className="text-kumo-subtle">$2/month · profiles, history, dead-link checker, sessions</Text>
-                <div className="flex gap-2 mt-2">
+                <Text className="text-sm text-kumo-subtle">$2/month · profiles, history, dead-link checker, sessions</Text>
+                <div className="flex gap-2 mt-auto pt-2 items-center">
                   <Button variant="secondary" size="sm" onClick={() => window.open(CHECKOUT.pro.monthly)}>Monthly</Button>
                   <Button variant="ghost" size="sm" onClick={() => window.open(CHECKOUT.pro.yearly)}>Yearly $20</Button>
                 </div>
@@ -150,22 +150,22 @@ export function PlanTab({ showToast }: PlanTabProps) {
             {plan === 'free' && (
               <div className="riso-card p-5 flex flex-col gap-2">
                 <Text bold>Pro — Lifetime</Text>
-                <Text size="sm" className="text-kumo-subtle">$39 once · same as Pro, plus every future Pro feature (Firefox sync is planned, not available yet)</Text>
-                <div className="flex gap-2 mt-2">
+                <Text className="text-sm text-kumo-subtle">$39 once · same as Pro, plus every future Pro feature (Firefox sync is planned, not available yet)</Text>
+                <div className="flex gap-2 mt-auto pt-2 items-center">
                   <Button variant="secondary" size="sm" onClick={() => window.open(CHECKOUT.pro.lifetime)}>One-time purchase</Button>
                 </div>
               </div>
             )}
             <div className="riso-card p-5 flex flex-col gap-2">
               <Text bold>AI Pro</Text>
-              <Text size="sm" className="text-kumo-subtle">$5/month · everything in Pro + included AI (300 ops/month)</Text>
-              <div className="flex gap-2 mt-2">
+              <Text className="text-sm text-kumo-subtle">$5/month · everything in Pro + included AI (300 ops/month)</Text>
+              <div className="flex gap-2 mt-auto pt-2 items-center">
                 <Button variant="primary" size="sm" onClick={() => window.open(CHECKOUT.ai_pro.monthly)}>Monthly</Button>
                 <Button variant="ghost" size="sm" onClick={() => window.open(CHECKOUT.ai_pro.yearly)}>Yearly $50</Button>
               </div>
             </div>
           </div>
-          <Text size="sm" className="text-kumo-subtle">
+          <Text className="text-sm text-kumo-subtle">
             After checkout your license key (FPRO-… or FAI-…) arrives by email — paste it below.
           </Text>
         </SettingsCard>
@@ -192,7 +192,7 @@ export function PlanTab({ showToast }: PlanTabProps) {
           </div>
           <Button variant="primary" icon={CheckIcon} loading={busy} onClick={doActivate}>Activate</Button>
         </div>
-        <Text size="sm" className="text-kumo-subtle">
+        <Text className="text-sm text-kumo-subtle">
           One license covers up to 10 browsers. Manage or free activation slots any time from the
           purchase email's Polar link.
         </Text>

@@ -89,7 +89,7 @@ export function AboutTab(_props: AboutTabProps) {
           <LinkButton variant="secondary" icon={HeartIcon} href="https://github.com/sponsors/dagkan" external>
             Sponsor
           </LinkButton>
-          <LinkButton variant="secondary" icon={GithubLogoIcon} href="https://github.com/dagkan/folio_public" external>
+          <LinkButton variant="secondary" icon={GithubLogoIcon} href="https://github.com/lobtailstudio/folio_public" external>
             Open source
           </LinkButton>
         </div>

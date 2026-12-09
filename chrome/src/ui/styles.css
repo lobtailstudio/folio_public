@@ -378,3 +378,25 @@ button[class*="ring-kumo-hairline"]:active:not(:disabled),
 @media (prefers-reduced-motion: reduce) {
   .riso-app * { transition: none !important; }
 }
+
+/* Tabs (segmented control): make the selected tab obvious */
+.riso-app [role="tab"] {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 600;
+  padding: 4px 14px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+}
+.riso-app [role="tab"][aria-selected="true"] {
+  color: var(--text-color-kumo-strong);
+  background: var(--color-app-surface);
+  border-color: var(--riso-ink);
+  box-shadow: 2px 2px 0 0 var(--riso-ink);
+}
+.riso-app [role="tab"]:hover:not([aria-selected="true"]) { color: var(--text-color-kumo-default); }
+/* Text inputs: visible edge so the field reads as a field */
+.riso-app input[type="text"], .riso-app input[type="password"], .riso-app input[type="email"],
+.riso-app input:not([type]), .riso-app textarea, .riso-app select {
+  border: 2px solid var(--color-kumo-hairline);
+  background: var(--color-app-surface);
+}

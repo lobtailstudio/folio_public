@@ -6,7 +6,7 @@
 
 > Universal bookmark manager. Today: syncs your Raindrop.io collections with Chrome / Brave bookmarks. Tomorrow: cross-browser bridge, AI-organized library, retrieval-first — see the [Roadmap](docs/ROADMAP.md).
 
-**Links**: [Privacy Policy](https://lobtailstudio.com/folio/privacy) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/dagkan/folio-bookmark-manager/releases) · [Support](https://lobtailstudio.com/folio/support) · [support@lobtailstudio.com](mailto:support@lobtailstudio.com)
+**Links**: [Privacy Policy](https://lobtailstudio.com/folio/privacy) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/lobtailstudio/folio_public/releases) · [Support](https://lobtailstudio.com/folio/support) · [support@lobtailstudio.com](mailto:support@lobtailstudio.com)
 
 ## What's new
 

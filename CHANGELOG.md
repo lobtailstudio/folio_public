@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.8 — 2026-12-10
+
+### Fixed
+- AI Organizer and "Find bad titles" failed to start after the 2.0.5 code cleanup removed the default prompt and the included-AI adapter by mistake. Restored, and a load test now checks both exist.
+
+## 2.0.7 — 2026-12-10
+
+### Fixed
+- The selected tab in Cloud Sync (Set up new backup / Link existing device) is now clearly marked.
+- Plan & License: upgrade cards line their buttons up; helper text sizes are consistent across tabs.
+- Included AI: license checks use Polar's server endpoint when an access token is configured (the public one rate-limits shared server addresses).
+
 ## 2.0.6 — 2026-12-10
 
 ### Fixed

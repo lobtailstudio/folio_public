@@ -240,7 +240,7 @@ We welcome contributions!
 ## 📞 Feedback & Discussions
 
 - **Support**: support@lobtailstudio.com · https://lobtailstudio.com/folio/support
-- **GitHub Issues**: Report bugs or request features (https://github.com/dagkan/folio_public/issues)
+- **GitHub Issues**: Report bugs or request features (https://github.com/lobtailstudio/folio_public/issues)
 - **GitHub Discussions**: Share ideas and get help
 
 ---

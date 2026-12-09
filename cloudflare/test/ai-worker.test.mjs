@@ -23,3 +23,10 @@ test('model failure gives the operation back', async () => {
   const used = [...AI_KV.m.entries()].find(([k]) => k.startsWith('q:'))[1];
   assert.equal(used, '0');
 });
+
+test('parsed-JSON and OpenAI-style model answers are returned as text', async () => {
+  const a = await (await call({ AI: { run: async () => ({ response: [{ topic: 'x' }] }) } })).json();
+  assert.equal(a.text, '[{"topic":"x"}]');
+  const b = await (await call({ AI: { run: async () => ({ choices: [{ message: { content: 'hello' } }] }) } })).json();
+  assert.equal(b.text, 'hello');
+});

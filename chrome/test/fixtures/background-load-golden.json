@@ -44,8 +44,29 @@
     [
       "FolioCloudSync",
       "object"
+    ],
+    [
+      "AIManager",
+      "function"
+    ],
+    [
+      "ClaudeAdapter",
+      "function"
+    ],
+    [
+      "OpenAIAdapter",
+      "function"
+    ],
+    [
+      "GeminiAdapter",
+      "function"
+    ],
+    [
+      "FolioAdapter",
+      "function"
     ]
   ],
+  "defaultPromptHasPlaceholder": true,
   "replies": {
     "getAuthStatus": {
       "authenticated": false

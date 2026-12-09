@@ -68,8 +68,9 @@ vm.createContext(ctx);
   const snapshot = {
     listeners: Object.fromEntries(Object.entries(listeners).map(([k, v]) => [k, v.length]).sort()),
     alarms: calls.filter(c => c.startsWith('alarm:')).sort(),
-    globals: ['RaindropSync', 'syncManager', 'createAutoBackup', 'runDeadLinkScan', 'ruleMatches', 'FolioLicense', 'FolioCloudSync']
+    globals: ['RaindropSync', 'syncManager', 'createAutoBackup', 'runDeadLinkScan', 'ruleMatches', 'FolioLicense', 'FolioCloudSync', 'AIManager', 'ClaudeAdapter', 'OpenAIAdapter', 'GeminiAdapter', 'FolioAdapter']
       .map(n => [n, (() => { try { return typeof vm.runInContext(n, ctx); } catch { return 'missing'; } })()]),
+    defaultPromptHasPlaceholder: (() => { try { return vm.runInContext('AIManager.DEFAULT_ORGANIZE_PROMPT.includes("{{BOOKMARKS}}")', ctx); } catch { return 'error'; } })(),
     replies,
   };
   const out = JSON.stringify(snapshot, null, 2);

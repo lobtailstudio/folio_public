@@ -247,7 +247,7 @@ export function AITab({ showToast }: AITabProps) {
                 style={{ width: `${usageCurrent ? Math.min(100, (usageCurrent.used / usageCurrent.limit) * 100) : 0}%` }}
               />
             </div>
-            <Text size="sm" className="text-kumo-subtle whitespace-nowrap">
+            <Text className="text-sm text-kumo-subtle whitespace-nowrap">
               {usageCurrent ? `${usageCurrent.used} / ${usageCurrent.limit}` : `0 / 300`} this month
             </Text>
           </div>
@@ -277,7 +277,7 @@ export function AITab({ showToast }: AITabProps) {
 
         {analyzedInfo && groups && (
           <div className="flex flex-col gap-3">
-            <Text size="sm" className="text-kumo-subtle">
+            <Text className="text-sm text-kumo-subtle">
               {analyzedInfo.analyzed} of {analyzedInfo.total} bookmarks analyzed → review, edit, then apply.
               Unchecked items stay where they are.
             </Text>

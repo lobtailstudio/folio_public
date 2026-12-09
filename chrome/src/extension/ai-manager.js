@@ -458,4 +458,84 @@ class GeminiAdapter {
     }
 }
 
-// Export for use in other modules
+/**
+ * Default organize prompt — deliberately explicit about output contract.
+ * Users can override it in AI settings; {{BOOKMARKS}} is the injection
+ * point for the JSON bookmark list and MUST survive any custom edit.
+ */
+AIManager.DEFAULT_ORGANIZE_PROMPT = `You organize browser bookmarks into a small, sensible folder structure.
+
+Rules:
+- Create 4-10 topic groups. Prefer broad, durable categories (e.g. "Development", "Finance", "Recipes") over hyper-specific ones.
+- Every bookmark id you were given must appear in exactly ONE group.
+- Folder names: 1-3 words, in the dominant language of the bookmark titles.
+- Do not invent bookmarks; only use the ids provided.
+
+Return ONLY a JSON array (no prose, no markdown fences) with this exact shape:
+[
+  {
+    "topic": "Topic Name",
+    "description": "One short sentence",
+    "bookmarkIds": ["id1", "id2"],
+    "suggestedFolder": "Folder Name"
+  }
+]
+
+Bookmarks:
+{{BOOKMARKS}}`;
+
+/**
+ * Folio included AI (AI Pro plan) — calls the folio-ai worker, which runs
+ * Workers AI server-side and meters the advertised monthly quota. No user
+ * API key involved; the license key IS the credential.
+ */
+class FolioAdapter {
+    constructor(config) { this.config = config || {}; }
+
+    async _post(prompt) {
+        const licenseKey = (typeof FolioLicense !== 'undefined') ? await FolioLicense.getKey() : null;
+        if (!licenseKey) throw new Error('folio_ai_requires_license');
+        const res = await fetch('https://ai.folio.lobtailstudio.com/ai/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ licenseKey, prompt }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 402) {
+            const err = new Error('quota_exhausted');
+            err.quota = { used: data.used, limit: data.limit, month: data.month };
+            throw err;
+        }
+        if (res.status === 403) throw new Error('folio_ai_requires_ai_pro');
+        if (res.status === 429) throw new Error('rate_limited');
+        if (res.status === 503 && data.error === 'license_check_unavailable') {
+            throw new Error('Folio AI could not verify your license right now. Please try again in a few minutes.');
+        }
+        if (!res.ok) throw new Error(data.error || ('folio_ai_' + res.status));
+        if (typeof FolioLicense !== 'undefined' && data.limit) {
+            FolioLicense.recordAiUsage(data.used, data.limit).catch(() => {});
+        }
+        return data.text || '';
+    }
+
+    async analyze(prompt) {
+        try {
+            return await this._post(prompt);
+        } catch (e) {
+            // Monthly quota used up → continue on the user's own key, if any.
+            if (e.message === 'quota_exhausted' && this.config.fallback) {
+                return this.config.fallback.analyze(prompt);
+            }
+            throw e;
+        }
+    }
+
+    async test() {
+        const health = await fetch('https://ai.folio.lobtailstudio.com/health').then(r => r.ok).catch(() => false);
+        if (!health) throw new Error('folio_ai_unreachable');
+        const licenseKey = (typeof FolioLicense !== 'undefined') ? await FolioLicense.getKey() : null;
+        if (!licenseKey) throw new Error('folio_ai_requires_license');
+        return true;
+    }
+}
+

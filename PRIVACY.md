@@ -73,4 +73,4 @@ end-to-end encrypted sync blob.
 
 Questions or requests: support@lobtailstudio.com
 Support page: https://lobtailstudio.com/folio/support
-Public issue tracker: https://github.com/dagkan/folio_public/issues
+Public issue tracker: https://github.com/lobtailstudio/folio_public/issues

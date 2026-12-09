@@ -785,7 +785,7 @@ export function ToolsTab({ showToast }: ToolsTabProps) {
             <div className="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
               {dupGroups.map((g, gi) => (
                 <div key={gi} className="rounded-lg border border-app-border bg-app-bg px-3 py-2">
-                  <Text size="xs" className="text-kumo-subtle truncate block">{g.url}</Text>
+                  <Text className="text-xs text-kumo-subtle truncate block">{g.url}</Text>
                   {g.items.map(it => (
                     <label key={it.id} className="flex items-center gap-2 text-sm py-0.5 cursor-pointer">
                       <input
