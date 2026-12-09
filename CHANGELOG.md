@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.6 — 2026-12-10
+
+### Fixed
+- Fresh installs: "Authenticate with Raindrop" failed with "Client ID must be configured first" because the default (Managed OAuth) was only a display default. Managed sign-in is now the real default; manual mode is used only when you choose it.
+
 ## 2.0.5 — 2026-12-10
 
 ### Fixed

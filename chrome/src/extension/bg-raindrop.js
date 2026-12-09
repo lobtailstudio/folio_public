@@ -242,7 +242,7 @@ class RaindropSync {
     if (config.refreshToken) {
       try {
         let refreshResponse;
-        if (config.managedOAuth || (!config.clientSecret && config.managedOAuthBaseUrl)) {
+        if (config.managedOAuth !== false) {
           const base = (config.managedOAuthBaseUrl || 'https://oauth.folio.lobtailstudio.com').replace(/\/$/, '');
           refreshResponse = await this.apiFetch(base + '/token/refresh', {
             method: 'POST',

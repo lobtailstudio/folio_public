@@ -11,6 +11,8 @@ routes = [
 
 [vars]
 RAINDROP_CLIENT_ID = "68d7deb75430135b7fc617bc"
+# Extra extension ids allowed to sign in (comma separated): local "Folio Beta" build.
+EXT_IDS = "ihfolbcnkmnookcfkgbnninnebimgiej,gjcmfoblefmpcdlgcgbiepejljppcpof"
 
 # SECRETS — set with Wrangler:
 #   npx wrangler secret put RAINDROP_CLIENT_SECRET --config wrangler-oauth.toml

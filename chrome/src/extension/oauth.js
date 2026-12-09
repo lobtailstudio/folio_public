@@ -20,7 +20,7 @@ class RaindropOAuth {
       });
 
       // Managed mode via Cloudflare Worker
-      if (config.managedOAuth) {
+      if (config.managedOAuth !== false) { // managed is the default; manual only when explicitly chosen
         console.log('🔐 Using managed OAuth flow');
         return await this.startManagedAuthFlow(config.managedOAuthBaseUrl || this.DEFAULT_MANAGED_BASE);
       }
@@ -115,7 +115,7 @@ class RaindropOAuth {
     } catch (e) {
       // Raindrop's 2-step verification sometimes drops the sign-in window on the
       // dashboard instead of returning here. The login itself is saved, so a second try works.
-      throw new Error('Sign-in was not completed. If Raindrop asked for a 2FA code, just press Connect again.');
+      throw new Error(`Sign-in was not completed (${e && e.message ? e.message : 'no details'}). If Raindrop asked for a 2FA code, just press Connect again. Extension address: ${redirectUri}`);
     }
 
     // Expect session_code on the redirect back to the extension
