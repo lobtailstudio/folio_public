@@ -25,16 +25,3 @@ export async function fetchCollections(accessToken: string): Promise<RaindropCol
   }
   return items
 }
-
-export async function fetchUserInfo(accessToken: string): Promise<{ name: string; email: string } | null> {
-  try {
-    const res = await fetch('https://api.raindrop.io/rest/v1/user', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    if (!res.ok) return null
-    const data = await res.json()
-    return { name: data.user?.name || '', email: data.user?.email || '' }
-  } catch {
-    return null
-  }
-}

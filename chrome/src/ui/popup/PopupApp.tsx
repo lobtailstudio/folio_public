@@ -2,8 +2,9 @@ import { useEffect, useState, useCallback } from 'react'
 import { Button } from '@cloudflare/kumo/components/button'
 import { Badge } from '@cloudflare/kumo/components/badge'
 import { Text } from '@cloudflare/kumo/components/text'
+import { Dialog } from '@cloudflare/kumo/components/dialog'
 import { GearIcon, ArrowsClockwiseIcon, SignInIcon, SignOutIcon, LinkIcon, BookmarkSimpleIcon, SparkleIcon, HeartIcon, LifebuoyIcon } from '@phosphor-icons/react'
-import { getStorage, setStorage, getTimeAgo, readExtensionUrl, sendMessage } from '../lib/chrome'
+import { getStorage, removeStorage, getTimeAgo, readExtensionUrl, sendMessage } from '../lib/chrome'
 
 function bgSend<T = unknown>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -180,10 +181,9 @@ export function PopupApp() {
   }
 
   async function logout() {
-    if (!confirm('Are you sure you want to disconnect from Raindrop.io?')) return
     try {
       showMessage('Disconnecting...', 'info')
-      await setStorage({ accessToken: undefined, refreshToken: undefined, tokenExpiresAt: undefined })
+      await removeStorage(['accessToken', 'refreshToken', 'tokenExpiresAt'])
       await updateStatus()
       showMessage('Disconnected successfully', 'success')
     } catch (e: unknown) {
@@ -306,14 +306,17 @@ export function PopupApp() {
             </Button>
           )}
           {state.isConnected && (
-            <Button
-              variant="secondary"
-              className="flex-1"
-              icon={SignOutIcon}
-              onClick={logout}
-            >
-              Logout
-            </Button>
+            <Dialog.Root role="alertdialog">
+              <Dialog.Trigger render={<Button variant="secondary" className="flex-1" icon={SignOutIcon}>Logout</Button>} />
+              <Dialog className="p-5 flex flex-col gap-3" size="sm">
+                <Dialog.Title>Disconnect from Raindrop.io?</Dialog.Title>
+                <Dialog.Description>Your tokens are cleared from this device. You will need to connect again to sync.</Dialog.Description>
+                <div className="flex gap-2 justify-end">
+                  <Dialog.Close render={<Button variant="secondary" size="sm">Cancel</Button>} />
+                  <Dialog.Close render={<Button variant="destructive" size="sm" onClick={logout}>Disconnect</Button>} />
+                </div>
+              </Dialog>
+            </Dialog.Root>
           )}
         </div>
 

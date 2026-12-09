@@ -16,5 +16,13 @@ binding = "AI"
 binding = "AI_KV"
 id = "2d51d174fc4d456d8c3548898476b7b7"
 
+# Per-key request limit (10 per 60s), atomic unlike a KV counter.
+[[ratelimits]]
+name = "RPM_LIMITER"
+namespace_id = "1002"
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 [vars]
 MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8"

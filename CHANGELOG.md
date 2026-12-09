@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.5 — 2026-12-10
+
+### Fixed
+- Popup "Logout" now really clears the Raindrop tokens (it used to leave them in place).
+- Raindrop sign-in codes are now encrypted and sent in a request body, not in a URL.
+- Included AI: the per-minute limit is now exact; sync storage gets body-size and history-size caps.
+
+### Changed
+- Disconnect and "Merge into" confirmations use Folio dialogs instead of the browser's pop-ups.
+- Removed unused code (about 600 lines), including a second copy of the token refresh logic.
+- The background script is split into small files by job (no behaviour change; a new load test guards it).
+
 ## 2.0.4 — 2026-12-10
 
 ### Changed

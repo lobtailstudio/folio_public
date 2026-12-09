@@ -1,12 +1,12 @@
 {
   "name": "folio-chrome",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "Universal bookmark manager. Syncs Raindrop.io with your browser today; cross-browser bridge tomorrow.",
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build.js",
     "build:ui": "vite build",
-    "test": "node scripts/test-license.js && node test/test-sync-engine.js"
+    "test": "node scripts/test-license.js && node test/test-sync-engine.js && node test/test-background-load.js"
   },
   "repository": {
     "type": "git",

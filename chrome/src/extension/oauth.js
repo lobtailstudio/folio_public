@@ -6,8 +6,6 @@ class RaindropOAuth {
     this.TOKEN_URL = 'https://raindrop.io/oauth/access_token';
     this.API_BASE = 'https://api.raindrop.io/rest/v1';
     this.DEFAULT_MANAGED_BASE = 'https://oauth.folio.lobtailstudio.com';
-    this.MANAGED_ENABLED = true;
-    this.MANAGED_OAUTH_ENABLED = true;
   }
 
   async startAuthFlow() {
@@ -22,7 +20,7 @@ class RaindropOAuth {
       });
 
       // Managed mode via Cloudflare Worker
-      if (config.managedOAuth && this.MANAGED_OAUTH_ENABLED) {
+      if (config.managedOAuth) {
         console.log('🔐 Using managed OAuth flow');
         return await this.startManagedAuthFlow(config.managedOAuthBaseUrl || this.DEFAULT_MANAGED_BASE);
       }
@@ -130,9 +128,12 @@ class RaindropOAuth {
     if (!sessionCode) throw new Error('No session code received');
 
     // Exchange session_code for tokens via Worker
-    const fetchUrl = new URL(baseUrl.replace(/\/$/, '') + '/auth/fetch');
-    fetchUrl.searchParams.set('session_code', sessionCode);
-    const res = await fetch(fetchUrl.toString(), { method: 'GET' });
+    // POST keeps the one-time code out of URLs and server logs.
+    const res = await fetch(baseUrl.replace(/\/$/, '') + '/auth/fetch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_code: sessionCode })
+    });
     if (!res.ok) {
       const errorText = await res.text();
       console.error('Managed OAuth: /auth/fetch failed:', res.status, errorText);
@@ -151,23 +152,10 @@ class RaindropOAuth {
     if (!tokenData || !tokenData.access_token) {
       console.error('Managed OAuth: /auth/fetch returned unexpected payload format');
 
-      // Check for different possible response formats
       if (tokenData && tokenData.error) {
         throw new Error(`Worker error: ${tokenData.error}${tokenData.error_description ? ` - ${tokenData.error_description}` : ''}`);
       }
-
-      // Check if it's nested in a different property
-      if (tokenData && tokenData.result && tokenData.result.access_token) {
-        tokenData.access_token = tokenData.result.access_token;
-        tokenData.refresh_token = tokenData.result.refresh_token;
-        tokenData.expires_in = tokenData.result.expires_in;
-      } else if (tokenData && tokenData.data && tokenData.data.access_token) {
-        tokenData.access_token = tokenData.data.access_token;
-        tokenData.refresh_token = tokenData.data.refresh_token;
-        tokenData.expires_in = tokenData.data.expires_in;
-      } else {
-        throw new Error(`Worker returned invalid response format. Expected access_token, got: ${JSON.stringify(Object.keys(tokenData || {}))}`);
-      }
+      throw new Error('Worker returned an invalid response (no access_token)');
     }
 
     try {
@@ -225,182 +213,10 @@ class RaindropOAuth {
     }
   }
 
-  async refreshAccessToken() {
-    try {
-      const config = await chrome.storage.local.get(['clientId', 'clientSecret', 'refreshToken', 'managedOAuth', 'managedOAuthBaseUrl']);
-
-      if (!config.refreshToken) {
-        throw new Error('No refresh token available');
-      }
-
-      // Managed mode: refresh via Worker
-      let response;
-      if (config.managedOAuth && this.MANAGED_OAUTH_ENABLED) {
-        const base = (config.managedOAuthBaseUrl || this.DEFAULT_MANAGED_BASE).replace(/\/$/, '');
-        response = await fetch(base + '/token/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: config.refreshToken })
-        });
-      } else {
-        // Local mode: refresh directly with Raindrop (requires client secret)
-        response = await fetch(this.TOKEN_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            client_id: config.clientId,
-            client_secret: config.clientSecret,
-            refresh_token: config.refreshToken,
-            grant_type: 'refresh_token'
-          })
-        });
-      }
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(`Token refresh failed: ${response.status} - ${errorData}`);
-      }
-
-      const tokenData = await response.json();
-
-      // Update tokens in storage
-      await chrome.storage.local.set({
-        accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || config.refreshToken,
-        tokenExpiresAt: Date.now() + (tokenData.expires_in * 1000)
-      });
-
-      console.log('Access token refreshed successfully');
-      return tokenData.access_token;
-
-    } catch (error) {
-      console.error('Token refresh failed:', error);
-      // Clear invalid tokens
-      await chrome.storage.local.remove(['accessToken', 'refreshToken', 'tokenExpiresAt']);
-      throw error;
-    }
-  }
-
-  async testConnection() {
-    try {
-      const { accessToken } = await chrome.storage.local.get(['accessToken']);
-
-      if (!accessToken) {
-        return { success: false, message: 'No access token available' };
-      }
-
-      const response = await fetch(`${this.API_BASE}/user`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (response.ok) {
-        const userData = await response.json();
-        return {
-          success: true,
-          message: 'Connection successful',
-          user: userData.user
-        };
-      } else {
-        return {
-          success: false,
-          message: `Connection failed: ${response.status}`
-        };
-      }
-
-    } catch (error) {
-      return {
-        success: false,
-        message: `Connection error: ${error.message}`
-      };
-    }
-  }
-
-  async logout() {
-    try {
-      // Clear all stored tokens and auth data
-      await chrome.storage.local.remove([
-        'accessToken',
-        'refreshToken',
-        'tokenExpiresAt'
-      ]);
-
-      await chrome.storage.local.remove(['oauthState']);
-
-      console.log('Logout successful - all tokens cleared');
-      return { success: true, message: 'Logged out successfully' };
-
-    } catch (error) {
-      console.error('Logout failed:', error);
-      throw error;
-    }
-  }
-
   generateRandomString(length) {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-    for (let i = 0; i < length; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
-  }
-
-  async isAuthenticated() {
-    try {
-      const { accessToken, tokenExpiresAt } = await chrome.storage.local.get(['accessToken', 'tokenExpiresAt']);
-
-      if (!accessToken) {
-        return false;
-      }
-
-      // Check if token is expired
-      if (tokenExpiresAt && Date.now() > tokenExpiresAt) {
-        console.log('Token expired, attempting refresh');
-        try {
-          await this.refreshAccessToken();
-          return true;
-        } catch (error) {
-          console.log('Token refresh failed');
-          return false;
-        }
-      }
-
-      return true;
-
-    } catch (error) {
-      console.error('Authentication check failed:', error);
-      return false;
-    }
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)), b => chars[b % chars.length]).join('');
   }
 }
 
-// Google OAuth2 flow for Drive Sync
-class GoogleOAuth {
-  async getToken(interactive = true) {
-    return new Promise((resolve, reject) => {
-      chrome.identity.getAuthToken({ interactive }, (token) => {
-        if (chrome.runtime.lastError) {
-          if (!interactive) return resolve(null);
-          reject(new Error(chrome.runtime.lastError.message));
-        } else {
-          resolve(token);
-        }
-      });
-    });
-  }
-
-  async logout() {
-    const token = await this.getToken(false);
-    if (token) {
-      await fetch(`https://accounts.google.com/o/oauth2/revoke?token=${token}`);
-      await new Promise(resolve => chrome.identity.removeCachedAuthToken({ token }, resolve));
-    }
-    return true;
-  }
-}
-
-// Export for use in other modules
 window.RaindropOAuth = RaindropOAuth;
-window.GoogleOAuth = GoogleOAuth;

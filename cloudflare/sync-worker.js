@@ -28,7 +28,7 @@ export default {
   // Account id is a high-entropy capability secret supplied via `Authorization: Bearer <accountId>`.
 
   get _SYNC() {
-    return { MAX_HISTORY: 20, MAX_BLOB_BYTES: 8 * 1024 * 1024, ID_RE: /^[A-Za-z0-9_-]{32,128}$/ };
+    return { MAX_HISTORY: 20, MAX_BLOB_BYTES: 8 * 1024 * 1024, MAX_HISTORY_BYTES: 64 * 1024 * 1024, ID_RE: /^[A-Za-z0-9_-]{32,128}$/ };
   },
 
   _accountId(request) {
@@ -88,7 +88,13 @@ export default {
     return this._cors(new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } }));
   },
 
+  // Refuse oversized bodies before reading them into memory.
+  _tooBig(request, maxBytes) {
+    return Number(request.headers.get('Content-Length') || 0) > maxBytes;
+  },
+
   async _syncPutMeta(bucket, accountId, request) {
+    if (this._tooBig(request, 8 * 1024)) return this._cors(this._json({ error: 'too_large' }, 413));
     let body;
     try { body = await request.json(); } catch { return this._cors(this._json({ error: 'invalid_json' }, 400)); }
     const required = ['saltPass', 'saltRec', 'wrappedDEKPass', 'wrappedDEKRec'];
@@ -123,6 +129,9 @@ export default {
   },
 
   async _syncPutState(bucket, accountId, request) {
+    if (this._tooBig(request, Math.ceil(this._SYNC.MAX_BLOB_BYTES * 4 / 3) + 64 * 1024)) {
+      return this._cors(this._json({ error: 'too_large' }, 413));
+    }
     let body;
     try { body = await request.json(); } catch { return this._cors(this._json({ error: 'invalid_json' }, 400)); }
     if (typeof body.iv !== 'string' || typeof body.ciphertext !== 'string') {
@@ -183,10 +192,13 @@ export default {
     try {
       const listed = await bucket.list({ prefix: `${accountId}/history/` });
       const versions = (listed.objects || [])
-        .map(o => ({ key: o.key, v: Number(o.key.split('/').pop()) }))
+        .map(o => ({ key: o.key, size: o.size || 0, v: Number(o.key.split('/').pop()) }))
         .filter(x => Number.isInteger(x.v))
         .sort((a, b) => b.v - a.v);
-      const stale = versions.slice(this._SYNC.MAX_HISTORY);
+      // Keep the newest versions: at most MAX_HISTORY of them and at most MAX_HISTORY_BYTES in total.
+      let total = 0;
+      const keep = versions.filter((x, i) => { total += x.size; return i === 0 || (i < this._SYNC.MAX_HISTORY && total <= this._SYNC.MAX_HISTORY_BYTES); });
+      const stale = versions.filter(x => !keep.includes(x));
       await Promise.all(stale.map(s => bucket.delete(s.key)));
     } catch (_) {}
   },

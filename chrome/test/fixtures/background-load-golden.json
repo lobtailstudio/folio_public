@@ -1,0 +1,59 @@
+{
+  "listeners": {
+    "chrome.alarms.onAlarm.addListener": 3,
+    "chrome.bookmarks.onChanged.addListener": 1,
+    "chrome.bookmarks.onCreated.addListener": 2,
+    "chrome.bookmarks.onMoved.addListener": 1,
+    "chrome.bookmarks.onRemoved.addListener": 2,
+    "chrome.omnibox.onInputChanged.addListener": 1,
+    "chrome.omnibox.onInputEntered.addListener": 1,
+    "chrome.runtime.onInstalled.addListener": 1,
+    "chrome.runtime.onMessage.addListener": 1,
+    "chrome.runtime.onStartup.addListener": 1
+  },
+  "alarms": [
+    "alarm:cloudBackupSync",
+    "alarm:folioAutoBackup",
+    "alarm:raindropAuthRetry"
+  ],
+  "globals": [
+    [
+      "RaindropSync",
+      "function"
+    ],
+    [
+      "syncManager",
+      "object"
+    ],
+    [
+      "createAutoBackup",
+      "function"
+    ],
+    [
+      "runDeadLinkScan",
+      "function"
+    ],
+    [
+      "ruleMatches",
+      "function"
+    ],
+    [
+      "FolioLicense",
+      "object"
+    ],
+    [
+      "FolioCloudSync",
+      "object"
+    ]
+  ],
+  "replies": {
+    "getAuthStatus": {
+      "authenticated": false
+    },
+    "tools.bogus": {
+      "success": false,
+      "error": "unknown_tools_op"
+    },
+    "bogus.unknown": "(no reply)"
+  }
+}

@@ -131,9 +131,15 @@ export default {
     const keyHash = await this._sha256(key);
 
     // Per-minute abuse guard
-    const minute = Math.floor(Date.now() / 60000);
-    const rpm = await this._bumpCounter(`rpm:${keyHash}:${minute}`, this._CFG.RPM_LIMIT, 120, env);
-    if (!rpm.allowed) return this._json({ error: 'rate_limited' }, 429);
+    // Rate-limit binding is atomic; the KV counter is only a fallback when the binding is missing.
+    if (env.RPM_LIMITER) {
+      const { success } = await env.RPM_LIMITER.limit({ key: keyHash });
+      if (!success) return this._json({ error: 'rate_limited' }, 429);
+    } else {
+      const minute = Math.floor(Date.now() / 60000);
+      const rpm = await this._bumpCounter(`rpm:${keyHash}:${minute}`, this._CFG.RPM_LIMIT, 120, env);
+      if (!rpm.allowed) return this._json({ error: 'rate_limited' }, 429);
+    }
 
     // Monthly quota — advertised number, visible to the client on every call
     const month = new Date().toISOString().slice(0, 7);

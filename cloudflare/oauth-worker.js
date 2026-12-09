@@ -16,8 +16,8 @@ export default {
       if (url.pathname === '/auth/callback' && request.method === 'GET') {
         return await this._authCallback(url, env);
       }
-      if (url.pathname === '/auth/fetch' && request.method === 'GET') {
-        return await this._authFetch(url, env);
+      if (url.pathname === '/auth/fetch' && (request.method === 'GET' || request.method === 'POST')) {
+        return await this._authFetch(url, request, env);
       }
       if (url.pathname === '/token/refresh' && request.method === 'POST') {
         return await this._tokenRefresh(request, env);
@@ -78,6 +78,9 @@ export default {
     } catch {
       return new Response('Invalid state', { status: 400 });
     }
+    if (!statePayload.t || Date.now() - statePayload.t > 10 * 60 * 1000) {
+      return new Response('Login link expired, please try again', { status: 400 });
+    }
     const extRedirect = statePayload.ext_redirect;
     if (!extRedirect || !this._isValidExtRedirect(extRedirect, env)) {
       return new Response('Invalid state: bad ext_redirect', { status: 400 });
@@ -107,7 +110,7 @@ export default {
       expires_in: token.expires_in,
       t: Date.now()
     };
-    const sessionCode = await this._signPayload(payload, env.SESSION_SECRET);
+    const sessionCode = await this._seal(payload, env.SESSION_SECRET);
 
     const final = new URL(extRedirect);
     final.searchParams.set('session_code', sessionCode);
@@ -120,28 +123,33 @@ export default {
     });
   },
 
-  async _authFetch(url, env) {
-    const sessionCode = url.searchParams.get('session_code');
+  async _authFetch(url, request, env) {
+    // The code travels in a POST body (current extension) or the query string (older installs).
+    let sessionCode = url.searchParams.get('session_code');
+    if (request.method === 'POST') {
+      try { sessionCode = (await request.json()).session_code || sessionCode; } catch {}
+    }
     if (!sessionCode) {
       return this._cors(this._json({ error: 'missing_param', param: 'session_code' }, 400));
     }
 
     let payload;
     try {
-      payload = await this._verifySessionCode(sessionCode, env.SESSION_SECRET);
-    } catch (error) {
-      return this._cors(this._json({ error: 'invalid_session_code', details: error.message }, 400));
+      payload = await this._open(sessionCode, env.SESSION_SECRET);
+    } catch {
+      return this._cors(this._json({ error: 'invalid_session_code' }, 400));
     }
 
     if (!payload || !payload.access_token) {
       return this._cors(this._json({ error: 'invalid_payload' }, 400));
     }
-    // Reject session codes older than 5 minutes.
-    if (!payload.t || Date.now() - payload.t > 5 * 60 * 1000) {
+    // Codes are short-lived: they are used within seconds of the redirect.
+    if (!payload.t || Date.now() - payload.t > 2 * 60 * 1000) {
       return this._cors(this._json({ error: 'session_code_expired' }, 400));
     }
 
-    return this._cors(new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const { access_token, refresh_token, expires_in } = payload;
+    return this._cors(this._json({ access_token, refresh_token, expires_in }, 200));
   },
 
   async _tokenRefresh(request, env) {
@@ -227,19 +235,49 @@ export default {
     const parts = code.split('.');
     if (parts.length !== 2) throw new Error('bad_format');
     const [dataB64, sig] = parts;
-    const expected = await this._hmacB64(dataB64, secret);
-    if (sig !== expected) throw new Error('bad_sig');
-    const json = this._b64urlDecode(dataB64);
-    return JSON.parse(json);
+    const key = await this._hmacKey(secret, ['verify']);
+    const sigBytes = Uint8Array.from(this._b64urlDecodeBin(sig));
+    const ok = await crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(dataB64));
+    if (!ok) throw new Error('bad_sig');
+    return JSON.parse(this._b64urlDecode(dataB64));
+  },
+
+  // Session codes carry Raindrop tokens, so they are encrypted (AES-GCM), not just signed.
+  async _aesKey(secret) {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('folio-session-code-v1') },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async _seal(obj, secret) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await this._aesKey(secret), new TextEncoder().encode(JSON.stringify(obj)));
+    return `v1.${this._b64urlEncodeBin(iv)}.${this._b64urlEncodeBin(new Uint8Array(ct))}`;
+  },
+  async _open(code, secret) {
+    const [v, iv, ct] = code.split('.');
+    if (v !== 'v1' || !iv || !ct) throw new Error('bad_format');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this._b64urlDecodeBin(iv) }, await this._aesKey(secret), this._b64urlDecodeBin(ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  },
+  _b64urlEncodeBin(bytes) {
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  },
+  _b64urlDecodeBin(s) {
+    s = s.replaceAll('-', '+').replaceAll('_', '/');
+    while (s.length % 4) s += '=';
+    return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  },
+  async _hmacKey(secret, usages) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, usages);
   },
 
   async _hmacB64(data, secret) {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
-    const bytes = new Uint8Array(sig);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return this._b64urlEncode(bin);
+    const key = await this._hmacKey(secret, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+    return this._b64urlEncodeBin(new Uint8Array(sig));
   }
 };

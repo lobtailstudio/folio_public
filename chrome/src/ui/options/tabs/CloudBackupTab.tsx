@@ -422,6 +422,8 @@ export function CloudBackupTab({ showToast }: CloudBackupTabProps) {
     }
   }
 
+  const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
+
   async function doSwitchProfile(profileId: string, mode: 'replace' | 'merge' = 'replace') {
     setProfileBusy(true)
     try {
@@ -882,17 +884,25 @@ export function CloudBackupTab({ showToast }: CloudBackupTabProps) {
                               variant="ghost"
                               size="sm"
                               loading={profileBusy}
-                              onClick={() => {
-                                if (window.confirm(`Merge this browser's current bookmarks INTO "${p.name}"?\n\nThe two sets will be combined (nothing deleted), and this browser will switch to that profile. An automatic backup is taken first.`)) {
-                                  doSwitchProfile(p.id, 'merge')
-                                }
-                              }}
+                              onClick={() => setMergeTargetId(p.id)}
                             >
                               Merge into
                             </Button>
                             </>
                           </Tooltip>
                         )}
+                        <Dialog.Root role="alertdialog" open={mergeTargetId === p.id} onOpenChange={o => { if (!o) setMergeTargetId(null) }}>
+                          <Dialog className="p-6 flex flex-col gap-4" size="sm">
+                            <Dialog.Title>Merge into "{p.name}"?</Dialog.Title>
+                            <Dialog.Description>
+                              This browser's current bookmarks will be combined with that profile (nothing is deleted), and this browser will switch to it. An automatic backup is taken first.
+                            </Dialog.Description>
+                            <div className="flex gap-2 justify-end">
+                              <Dialog.Close render={<Button variant="secondary" size="sm">Cancel</Button>} />
+                              <Dialog.Close render={<Button variant="primary" size="sm" onClick={() => doSwitchProfile(p.id, 'merge')}>Merge</Button>} />
+                            </div>
+                          </Dialog>
+                        </Dialog.Root>
                         <Button
                           variant="ghost"
                           size="sm"
