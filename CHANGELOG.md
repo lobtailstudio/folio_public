@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.9 — 2026-12-12
+
+### Fixed
+- Pop-up windows (New Profile, Merge, Disconnect) were stretched across the whole screen and cut off: styles for Kumo's own components were missing from the build. All of them now render as designed.
+
 ## 2.0.8 — 2026-12-10
 
 ### Fixed

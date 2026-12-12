@@ -1,4 +1,4 @@
-# Chrome Web Store Başvuru Kiti — Folio v2.0.8
+# Chrome Web Store Başvuru Kiti — Folio v2.0.9
 
 Başvuru formunu doldururken buradan kopyala.
 
@@ -122,7 +122,7 @@ rest; not sold; not used for unrelated purposes; not used for creditworthiness*.
 ## Yükleme
 
 ```bash
-npm --prefix chrome run build   # release/chrome/folio-v2.0.8.zip üretir
+npm --prefix chrome run build   # release/chrome/folio-v2.0.9.zip üretir
 ```
 Zip'i https://chrome.google.com/webstore/devconsole adresinden yükle.
 İlk yayın incelemesi tipik olarak 1–3 iş günü sürer; `management`, `tabs`

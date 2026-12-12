@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "@cloudflare/kumo/styles/tailwind";
-@source "../node_modules/@cloudflare/kumo/dist/**/*.js";
+@source "../../node_modules/@cloudflare/kumo/dist/**/*.js";
 
 /* ─── Folio riso zine — tip ──────────────────────────────────────────────
    Bricolage Grotesque (OFL), locally bundled — display voice of the brand.
@@ -400,3 +400,10 @@ button[class*="ring-kumo-hairline"]:active:not(:disabled),
   border: 2px solid var(--color-kumo-hairline);
   background: var(--color-app-surface);
 }
+
+/* Dialogs (rendered in a portal, outside .riso-app): readable title and description */
+[role="dialog"], [role="alertdialog"] { border: 2px solid var(--riso-ink); box-shadow: 4px 4px 0 0 var(--riso-ink); }
+[role="dialog"] h2, [role="alertdialog"] h2 {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; color: var(--text-color-kumo-strong);
+}
+[role="dialog"] p, [role="alertdialog"] p { font-size: 0.875rem; color: var(--text-color-kumo-subtle); }

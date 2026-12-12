@@ -191,7 +191,7 @@ function createFakeChrome(name) {
     management: {
       async getAll() {
         return [
-          { id: 'folio-self', name: 'Folio', version: '2.0.8', type: 'extension', installType: 'normal', enabled: true },
+          { id: 'folio-self', name: 'Folio', version: '2.0.9', type: 'extension', installType: 'normal', enabled: true },
           { id: 'ext-' + name, name: 'Helper ' + name, version: '1.0', type: 'extension', installType: 'normal', enabled: true, icons: [{ size: 48, url: 'x' }] },
           { id: 'theme', name: 'T', version: '1', type: 'theme', installType: 'normal', enabled: true },
         ];
